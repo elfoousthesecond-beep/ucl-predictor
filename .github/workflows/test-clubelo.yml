@@ -1,0 +1,16 @@
+name: Test ClubElo
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check ClubElo connection
+        run: |
+          curl --fail --location --max-time 30 \
+            https://clubelo.com/ \
+            -o clubelo.html
+          wc -c clubelo.html
+          grep -o 'Golo' clubelo.html | head
