@@ -6,11 +6,10 @@ def fetch_ratings():
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
-        page.goto("https://clubelo.com/", timeout=60000)
-        page.get_by_text("Rankings", exact=True).first.click()
+        page.goto("https://clubelo.com/Ranking", timeout=60000)
 
         page.wait_for_function(
-            "document.querySelectorAll('#eloTable tbody tr').length >= 50",
+            "document.querySelectorAll('#eloTable tbody tr').length > 50",
             timeout=60000
         )
 
