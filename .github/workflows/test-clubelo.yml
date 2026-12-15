@@ -3,14 +3,22 @@ name: Test ClubElo
 on:
   push:
   workflow_dispatch:
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Check ClubElo connection
-        run: |
-          curl --fail --location --max-time 30 \
-            https://clubelo.com/ \
-            -o clubelo.html
-          wc -c clubelo.html
-          grep -o 'Golo' clubelo.html | head
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4
+
+      - name: Fetch Elo and Golo
+        run: python fetch_ratings.py
+
+      - name: Verify ratings
+        run: head -20 ratings.csv
