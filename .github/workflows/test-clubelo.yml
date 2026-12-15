@@ -1,8 +1,10 @@
 name: Test ClubElo
 
 on:
-  push:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/test-clubelo.yml'
 
 jobs:
   test:
@@ -14,8 +16,10 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install dependencies
-        run: pip install requests beautifulsoup4
+      - name: Install browser
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
 
       - name: Fetch Elo and Golo
         run: python fetch_ratings.py
