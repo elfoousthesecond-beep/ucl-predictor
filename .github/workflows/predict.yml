@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: '0 */3 * * *'
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/predict.yml'
 
 jobs:
   predict:
@@ -16,9 +19,15 @@ jobs:
           python-version: '3.12'
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: |
+          pip install -r requirements.txt
+          pip install playwright
+          python -m playwright install --with-deps chromium
 
-      - name: Run simulations
+      - name: Update ClubElo and Golo
+        run: python fetch_ratings.py
+
+      - name: Run 100000 simulations
         env:
           FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
           SIMULATIONS: '100000'
@@ -31,6 +40,7 @@ jobs:
               raise RuntimeError(app.error)
           with open("predictions.json", "w") as f:
               json.dump(app.cache, f, indent=2)
+          print(json.dumps(app.cache, indent=2))
           PY
 
       - uses: actions/upload-artifact@v4
