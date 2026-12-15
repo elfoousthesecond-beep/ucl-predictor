@@ -7,9 +7,10 @@ def fetch_ratings():
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         page.goto("https://clubelo.com/", timeout=60000)
+        page.get_by_text("Rankings", exact=True).first.click()
 
         page.wait_for_function(
-            "document.querySelectorAll('#eloTable tbody tr').length >= 36",
+            "document.querySelectorAll('#eloTable tbody tr').length >= 50",
             timeout=60000
         )
 
@@ -27,7 +28,7 @@ def fetch_ratings():
                 elo = float(cells[1].strip())
                 golo = float(cells[3].strip())
                 if club and elo > 0 and golo > 0:
-                    ratings[club] = (elo, golo)
+                    ratings.setdefault(club, (elo, golo))
             except ValueError:
                 continue
 
