@@ -1,0 +1,39 @@
+name: UCL Predictions
+
+on:
+  schedule:
+    - cron: '0 */3 * * *'
+  workflow_dispatch:
+
+jobs:
+  predict:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run simulations
+        env:
+          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
+          SIMULATIONS: '100000'
+        run: |
+          python - <<'PY'
+          import app
+          import json
+          app.refresh()
+          if app.error:
+              raise RuntimeError(app.error)
+          with open("predictions.json", "w") as f:
+              json.dump(app.cache, f, indent=2)
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ucl-predictions
+          path: predictions.json
