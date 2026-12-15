@@ -27,6 +27,48 @@ jobs:
       - name: Update ClubElo and Golo
         run: python fetch_ratings.py
 
+      - name: Check all UCL club names
+        env:
+          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
+        run: |
+          python - <<'PY'
+          import csv, json, os, requests, difflib
+
+          r = requests.get(
+              "https://api.football-data.org/v4/competitions/CL/matches",
+              params={"season": 2026},
+              headers={"X-Auth-Token": os.environ["FOOTBALL_DATA_TOKEN"]},
+              timeout=30
+          )
+          r.raise_for_status()
+
+          teams = set()
+          for m in r.json()["matches"]:
+              if m["stage"] in ("LEAGUE_STAGE", "LEAGUE_PHASE", "GROUP_STAGE", "REGULAR_SEASON"):
+                  teams.add(m["homeTeam"]["name"])
+                  teams.add(m["awayTeam"]["name"])
+
+          ratings = {r["Club"] for r in csv.DictReader(open("ratings.csv", encoding="utf-8"))}
+          aliases = json.load(open("aliases.json"))
+          missing = []
+
+          for team in sorted(teams):
+              name = aliases.get(team, team)
+              if name in ratings:
+                  print("MATCHED:", team, "->", name)
+              else:
+                  missing.append(team)
+                  suggestions = difflib.get_close_matches(name, sorted(ratings), n=5, cutoff=0.35)
+                  print("MISSING:", team, "| Suggestions:", suggestions)
+
+          print("Total teams:", len(teams))
+          print("Matched:", len(teams) - len(missing))
+          print("Missing:", len(missing))
+
+          if len(teams) != 36 or missing:
+              raise RuntimeError("Club matching incomplete")
+          PY
+
       - name: Run 100000 simulations
         env:
           FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
