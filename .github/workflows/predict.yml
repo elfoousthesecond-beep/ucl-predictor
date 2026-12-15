@@ -89,3 +89,32 @@ jobs:
         with:
           name: ucl-predictions
           path: predictions.json
+      - name: Display prediction dashboard
+        run: |
+          python - <<'PY'
+          import json, os
+
+          data = json.load(open("predictions.json"))
+          teams = sorted(data["teams"],
+                         key=lambda t: -t["champion"])
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              print("# 🏆 Champions League 2026/27", file=f)
+              print(f'**Simulations:** {data["simulations"]:,}', file=f)
+              print(f'**Updated:** {data["updated_at"]}', file=f)
+              print("", file=f)
+              print("| Rank | Club | Elo | Golo | Top 8 | Playoff | R16 | QF | SF | Final | Winner |", file=f)
+              print("|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|", file=f)
+
+              for i, t in enumerate(teams, 1):
+                  probs = " | ".join(
+                      f"{t[k]:.1%}" for k in
+                      ["top8", "playoff", "round16",
+                       "quarterfinal", "semifinal",
+                       "final", "champion"]
+                  )
+                  print(f'| {i} | {t["team"]} | {t["elo"]:.0f} | {t["golo"]:.2f} | {probs} |', file=f)
+
+              print("", file=f)
+              print("*Source: ClubElo + Football-Data.org. Experimental prediction model.*", file=f)
+          PY
