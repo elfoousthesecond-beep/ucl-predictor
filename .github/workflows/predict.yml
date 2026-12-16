@@ -99,7 +99,13 @@ jobs:
                          key=lambda t: -t["champion"])
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
-              print("# 🏆 Champions League 2026/27", file=f)
+              print("# 🏆 UCL Winner Predictions", file=f)
+              print("| Rank | Club | Win probability |", file=f)
+              print("|---:|---|---:|", file=f)
+              for i, t in enumerate(teams, 1):
+                  print(f'| {i} | {t["team"]} | **{t["champion"]:.1%}** |', file=f)
+              print("", file=f)
+              print("## Detailed predictions", file=f)
               print(f'**Simulations:** {data["simulations"]:,}', file=f)
               print(f'**Updated:** {data["updated_at"]}', file=f)
               print("", file=f)
