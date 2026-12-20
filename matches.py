@@ -61,9 +61,14 @@ class Names:
             return name
         key = _norm(name).replace('manchester', 'man')
         if key in self.elo_by_norm:
+            if self.elo_by_norm[key] != name:
+                print('NORMALISED:', name, '->', self.elo_by_norm[key])
             return self.elo_by_norm[key]
         close = difflib.get_close_matches(key, list(self.elo_by_norm), n=1, cutoff=0.85)
-        return self.elo_by_norm[close[0]] if close else None
+        if close:
+            print('FUZZY:', name, '->', self.elo_by_norm[close[0]])
+            return self.elo_by_norm[close[0]]
+        return None
 
 
 def build(rows, fixtures, teams, golos, ratings, golo_ratings, fd_to_elo, weight=MARKET_WEIGHT):
@@ -107,5 +112,7 @@ def build(rows, fixtures, teams, golos, ratings, golo_ratings, fd_to_elo, weight
         out.append({'competition': r['competition'], 'start': r['start'], 'home': home, 'away': away,
                     'pinnacle': market, 'model': model, 'blended': blended, 'in_simulation': fixture is not None})
     for n in sorted(unrated):  # diagnostics for club_aliases.json
-        print('UNRATED:', n, '| ClubElo suggestions:', difflib.get_close_matches(n, list(ratings), n=4, cutoff=0.4))
+        words = [w for w in _norm(n.split()[0]) and n.lower().split() if len(w) > 3]
+        contains = [e for e in ratings if any(w in e.lower() for w in words)][:6]
+        print('UNRATED:', n, '| ClubElo suggestions:', difflib.get_close_matches(n, list(ratings), n=4, cutoff=0.4), '| containing:', contains)
     return out, sorted(unrated)
