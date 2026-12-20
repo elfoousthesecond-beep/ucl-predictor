@@ -26,7 +26,7 @@ Golo model: expected total goals = Golo home + Golo away; Elo and home advantage
 The champion probability is blended: `champion = 0.75 × market + 0.25 × model` (`MARKET_WEIGHT`, default 0.75). Top 8 / playoff / R16 / QF / SF / final stay model-only. Each team also gets `champion_model` and `champion_market`, and the output has a `market_blend` block (source, weights, unpriced teams).
 
 Odds sources, in order:
-1. **The Odds API** when `ODDS_API_KEY` is set (GitHub secret `ODDS_API_KEY` in the workflow). Uses `ODDS_BOOKMAKER` (default `pinnacle`); if that book has no winner market it falls back to the median of the other books and says so. Sport key defaults to `soccer_uefa_champs_league_winner`; override with `ODDS_SPORT_KEY` (list keys at `https://api.the-odds-api.com/v4/sports?apiKey=...&all=true`).
+1. **The Odds API** when `ODDS_API_KEY` is set (GitHub secret `ODDS_API_KEY` in the workflow). Uses `ODDS_BOOKMAKER` (default `pinnacle`); if that book has no winner market it falls back to the median of the other books and says so. The Champions League winner sport key is looked up automatically from the provider's sports list; set `ODDS_SPORT_KEY` to override.
 2. **`odds.csv`** (`Team,Odds` with decimal odds, see `odds.csv.example`) for prices copied by hand, e.g. from Pinnacle directly.
 3. Neither: model only.
 

@@ -44,14 +44,31 @@ def devig(odds):
     return {t: p / total for t, p in probs.items()}
 
 
+def _get(url, key, **params):
+    r = requests.get(url, params={'apiKey': key, **params}, timeout=30)
+    if r.status_code != 200:
+        # Report the provider's message but never the URL, which contains the key.
+        raise ValueError(f'Odds API HTTP {r.status_code}: {r.text[:300].replace(key, "***")}')
+    return r.json()
+
+
+def _find_sport(key):
+    """Find the Champions League winner (outrights) sport key. Listing sports uses no quota."""
+    sports = _get('https://api.the-odds-api.com/v4/sports', key, all='true')
+    cands = [s for s in sports if s.get('has_outrights') and 'champs_league' in s['key']
+             and 'women' not in s['key'] and 'qualification' not in s['key']]
+    if not cands:
+        raise ValueError('No Champions League winner market listed by The Odds API; outright keys: '
+                         + ', '.join(s['key'] for s in sports if s.get('has_outrights')))
+    return cands[0]['key']
+
+
 def _from_api(key):
-    sport = os.getenv('ODDS_SPORT_KEY', 'soccer_uefa_champs_league_winner')
+    sport = os.getenv('ODDS_SPORT_KEY') or _find_sport(key)
     book = os.getenv('ODDS_BOOKMAKER', 'pinnacle')
-    r = requests.get(ODDS_API_URL.format(sport=sport), params={
-        'apiKey': key, 'regions': 'eu,uk', 'markets': 'outrights', 'oddsFormat': 'decimal'}, timeout=30)
-    r.raise_for_status()
+    data = _get(ODDS_API_URL.format(sport=sport), key, regions='eu', markets='outrights', oddsFormat='decimal')
     prices = {}  # bookmaker -> {team: odds}
-    for event in r.json():
+    for event in data:
         for bm in event.get('bookmakers', []):
             for market in bm.get('markets', []):
                 if market.get('key') == 'outrights':
@@ -59,7 +76,7 @@ def _from_api(key):
     if not prices:
         raise ValueError(f'No outright odds returned for {sport}')
     if book in prices:
-        return prices[book], f'The Odds API ({book})'
+        return prices[book], f'The Odds API ({book}, {sport})'
     teams = {t for p in prices.values() for t in p}
     consensus = {t: median(p[t] for p in prices.values() if t in p) for t in teams}
     return consensus, f'The Odds API (median of {len(prices)} books; {book} unavailable)'
