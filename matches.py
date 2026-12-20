@@ -113,6 +113,6 @@ def build(rows, fixtures, teams, golos, ratings, golo_ratings, fd_to_elo, weight
                     'pinnacle': market, 'model': model, 'blended': blended, 'in_simulation': fixture is not None})
     for n in sorted(unrated):  # diagnostics for club_aliases.json
         words = [w for w in _norm(n.split()[0]) and n.lower().split() if len(w) > 3]
-        contains = [e for e in ratings if any(w in e.lower() for w in words)][:6]
+        contains = [e for e in ratings if any(w[:5] in _norm(e) for w in map(_norm, words))][:12]
         print('UNRATED:', n, '| ClubElo suggestions:', difflib.get_close_matches(n, list(ratings), n=4, cutoff=0.4), '| containing:', contains)
     return out, sorted(unrated)
