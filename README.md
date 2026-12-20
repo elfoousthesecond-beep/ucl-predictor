@@ -31,3 +31,5 @@ Odds sources, in order:
 3. Neither: model only.
 
 Odds are de-vigged with the power method. Odds team names are matched to football-data names after normalisation; any that don't match stop the refresh — add them to `odds_aliases.json` (`{"odds name": "football-data name"}`). Teams the market doesn't price get market probability 0 (so 25% of their model value).
+
+`node update_odds.js` refreshes `odds.csv` from Pinnacle's public Champions League page (unofficial; may break if Pinnacle changes its site). A scheduled Claude task runs it every 2 hours and commits changes to main; a change to `odds.csv` triggers a new prediction run.
