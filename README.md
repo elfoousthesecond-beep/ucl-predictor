@@ -33,3 +33,9 @@ Odds sources, in order:
 Odds are de-vigged with the power method. Odds team names are matched to football-data names after normalisation; any that don't match stop the refresh — add them to `odds_aliases.json` (`{"odds name": "football-data name"}`). Teams the market doesn't price are excluded: winner probability 0, `priced: false`, and left out of the dashboard tables. The model's winner probabilities are rescaled over the priced teams so the blend still sums to 100%.
 
 `node update_odds.js` refreshes `odds.csv` from Pinnacle's public Champions League page (unofficial; may break if Pinnacle changes its site). A scheduled Claude task runs it every 2 hours and commits changes to main; a change to `odds.csv` triggers a new prediction run.
+
+## Match odds (home / draw / away)
+
+`update_odds.js` also writes `match_odds.csv`: Pinnacle 1X2 prices for every upcoming senior match involving a Champions League club (UCL, domestic league and cup games; youth and women's games are skipped). Each match is blended `0.75 × de-vigged Pinnacle + 0.25 × model`, where the model is the Elo + Golo Poisson model (`engine.outcome_probs`). For unplayed **Champions League** fixtures the blend also feeds the simulation: expected goals are refitted (`engine.fit_lambdas`) so the simulated home/draw/away chances equal the blended ones, which moves top-8 / playoff / winner chances. Other competitions are shown in the dashboard only.
+
+Club names: UCL clubs use `odds_aliases.json`; other clubs are matched to ClubElo names exactly, after normalisation, or via `club_aliases.json` (`{"Pinnacle name": "ClubElo name"}`). Clubs with no match are listed as `UNRATED` in the run log, with suggestions, and shown with Pinnacle odds only.
