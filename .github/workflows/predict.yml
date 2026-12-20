@@ -72,6 +72,9 @@ jobs:
       - name: Run 100000 simulations
         env:
           FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          ODDS_BOOKMAKER: pinnacle
+          MARKET_WEIGHT: '0.75'
           SIMULATIONS: '100000'
         run: |
           python - <<'PY'
@@ -99,11 +102,25 @@ jobs:
                          key=lambda t: -t["champion"])
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              blend = data.get("market_blend")
               print("# 🏆 UCL Winner Predictions", file=f)
-              print("| Rank | Club | Win probability |", file=f)
-              print("|---:|---|---:|", file=f)
-              for i, t in enumerate(teams, 1):
-                  print(f'| {i} | {t["team"]} | **{t["champion"]:.1%}** |', file=f)
+              if blend:
+                  print(f'Win probability = {blend["market_weight"]:.0%} market + {blend["model_weight"]:.0%} model. '
+                        f'Odds: {blend["source"]}, {blend["devig"]} de-vig.', file=f)
+                  if blend["unpriced"]:
+                      print(f'Not priced by market (model only, x{blend["model_weight"]:.2f}): {", ".join(blend["unpriced"])}', file=f)
+                  print("", file=f)
+                  print("| Rank | Club | Win probability | Market | Model |", file=f)
+                  print("|---:|---|---:|---:|---:|", file=f)
+                  for i, t in enumerate(teams, 1):
+                      print(f'| {i} | {t["team"]} | **{t["champion"]:.1%}** | {t["champion_market"]:.1%} | {t["champion_model"]:.1%} |', file=f)
+              else:
+                  print("No market odds configured: model only.", file=f)
+                  print("", file=f)
+                  print("| Rank | Club | Win probability |", file=f)
+                  print("|---:|---|---:|", file=f)
+                  for i, t in enumerate(teams, 1):
+                      print(f'| {i} | {t["team"]} | **{t["champion"]:.1%}** |', file=f)
               print("", file=f)
               print("## Detailed predictions", file=f)
               print(f'**Simulations:** {data["simulations"]:,}', file=f)
@@ -122,5 +139,5 @@ jobs:
                   print(f'| {i} | {t["team"]} | {t["elo"]:.0f} | {t["golo"]:.2f} | {probs} |', file=f)
 
               print("", file=f)
-              print("*Source: ClubElo + Football-Data.org. Experimental prediction model.*", file=f)
+              print("*Source: ClubElo + Football-Data.org" + (f" + {blend['source']}" if blend else "") + ". Experimental prediction model. Rounds before Winner are model only.*", file=f)
           PY

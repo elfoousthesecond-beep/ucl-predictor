@@ -20,3 +20,14 @@ Open http://127.0.0.1:8000/docs or /predictions or /status. Probabilities are fr
 Limitations: league-phase only; once actual knockout pairings are known the application refuses to generate new forecasts rather than disregard them. Future draw and home-leg order are approximated; league tie-breaks omit disciplinary records and club coefficients (random final tie-break). Poisson parameters and home advantage are illustrative and not backtested; shootouts are 50/50. Team rating and fixture endpoints have not been authenticated or integration-tested. Check provider terms and access rights. The ClubElo public CSV endpoint has reported authentication restrictions; this project does not bypass them. Do not interpret demo results as real forecasts.
 
 Golo model: expected total goals = Golo home + Golo away; Elo and home advantage split that total through the existing logistic model. This is an explicit heuristic, not a verified ClubElo formula. Missing Golo causes refresh failure rather than silently inventing ratings. Changes to Golo trigger recomputation. Demo Golo values are fictional.
+
+## Market blend (winner odds only)
+
+The champion probability is blended: `champion = 0.75 × market + 0.25 × model` (`MARKET_WEIGHT`, default 0.75). Top 8 / playoff / R16 / QF / SF / final stay model-only. Each team also gets `champion_model` and `champion_market`, and the output has a `market_blend` block (source, weights, unpriced teams).
+
+Odds sources, in order:
+1. **The Odds API** when `ODDS_API_KEY` is set (GitHub secret `ODDS_API_KEY` in the workflow). Uses `ODDS_BOOKMAKER` (default `pinnacle`); if that book has no winner market it falls back to the median of the other books and says so. Sport key defaults to `soccer_uefa_champs_league_winner`; override with `ODDS_SPORT_KEY` (list keys at `https://api.the-odds-api.com/v4/sports?apiKey=...&all=true`).
+2. **`odds.csv`** (`Team,Odds` with decimal odds, see `odds.csv.example`) for prices copied by hand, e.g. from Pinnacle directly.
+3. Neither: model only.
+
+Odds are de-vigged with the power method. Odds team names are matched to football-data names after normalisation; any that don't match stop the refresh — add them to `odds_aliases.json` (`{"odds name": "football-data name"}`). Teams the market doesn't price get market probability 0 (so 25% of their model value).
