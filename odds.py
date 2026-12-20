@@ -52,13 +52,17 @@ def _get(url, key, **params):
     return r.json()
 
 
+class NoMarket(ValueError):
+    pass
+
+
 def _find_sport(key):
     """Find the Champions League winner (outrights) sport key. Listing sports uses no quota."""
     sports = _get('https://api.the-odds-api.com/v4/sports', key, all='true')
     cands = [s for s in sports if s.get('has_outrights') and 'champs_league' in s['key']
              and 'women' not in s['key'] and 'qualification' not in s['key']]
     if not cands:
-        raise ValueError('No Champions League winner market listed by The Odds API; outright keys: '
+        raise NoMarket('No Champions League winner market listed by The Odds API; outright keys: '
                          + ', '.join(s['key'] for s in sports if s.get('has_outrights')))
     return cands[0]['key']
 
@@ -74,7 +78,7 @@ def _from_api(key):
                 if market.get('key') == 'outrights':
                     prices[bm['key']] = {o['name']: float(o['price']) for o in market['outcomes']}
     if not prices:
-        raise ValueError(f'No outright odds returned for {sport}')
+        raise NoMarket(f'No outright odds returned for {sport}')
     if book in prices:
         return prices[book], f'The Odds API ({book}, {sport})'
     teams = {t for p in prices.values() for t in p}
@@ -86,7 +90,10 @@ def fetch_odds():
     """Return ({odds-name: decimal odds}, source label) or (None, None)."""
     key = os.getenv('ODDS_API_KEY')
     if key:
-        return _from_api(key)
+        try:
+            return _from_api(key)
+        except NoMarket as exc:
+            print('Odds API:', exc, '- trying odds.csv')
     path = Path(os.getenv('ODDS_CSV', 'odds.csv'))
     if path.exists():
         rows = csv.DictReader(path.read_text(encoding='utf-8').splitlines())
