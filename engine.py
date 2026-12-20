@@ -46,7 +46,7 @@ def fit_lambdas(p_home, p_draw, p_away):
     return T * s, T * (1 - s)
 
 
-def simulate(teams, fixtures, n=100000, seed=42, golos=None):
+def simulate(teams, fixtures, n=100000, seed=42, golos=None, home_adv=HOME_ADVANTAGE):
     names = list(teams)
     m = len(names)
     assert m == 36
@@ -70,7 +70,7 @@ def simulate(teams, fixtures, n=100000, seed=42, golos=None):
     ag = pts.copy()
     opponents = np.zeros((m,m), np.int16)
 
-    def goals(a,b,home=HOME_ADVANTAGE,scale=1):
+    def goals(a,b,home=home_adv,scale=1):
         x,y = expected_goals(elo[a],elo[b],golo[a],golo[b],home,scale)
         return rng.poisson(x),rng.poisson(y)
 
@@ -120,7 +120,7 @@ def simulate(teams, fixtures, n=100000, seed=42, golos=None):
     def tie(a,b,final=False):
         if final:
             host = ix.get(FINAL_HOST,-1)
-            advantage = HOME_ADVANTAGE * (
+            advantage = home_adv * (
                 (a==host).astype(int) -
                 (b==host).astype(int)
             )
@@ -133,7 +133,7 @@ def simulate(teams, fixtures, n=100000, seed=42, golos=None):
 
         ex,ey = goals(
             a,b,
-            advantage if final else -HOME_ADVANTAGE,
+            advantage if final else -home_adv,
             1/3
         )
 

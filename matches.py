@@ -71,8 +71,12 @@ class Names:
         return None
 
 
-def build(rows, fixtures, teams, golos, ratings, golo_ratings, fd_to_elo, weight=MARKET_WEIGHT):
+def build(rows, fixtures, teams, golos, ratings, golo_ratings, fd_to_elo, ucl_hfa, dom_hfa, country_of, weight=MARKET_WEIGHT):
     """Blend every match; attach fitted expected goals to unplayed UCL fixtures.
+
+    Home advantage follows ClubElo: ucl_hfa for Champions League games, dom_hfa[country]
+    for domestic games (country of the Champions League club involved; country_of maps
+    ClubElo names to countries), 0 at neutral venues.
 
     Returns (match rows for output, club names with no rating). Mutates fixtures."""
     names = Names(teams, fd_to_elo, ratings)
@@ -93,7 +97,7 @@ def build(rows, fixtures, teams, golos, ratings, golo_ratings, fd_to_elo, weight
                     fixture = open_fixtures[(a, h)]
                     h, a, market = a, h, market[::-1]
                     home, away = away, home
-                model = list(outcome_probs(*expected_goals(teams[h], teams[a], golos[h], golos[a])))
+                model = list(outcome_probs(*expected_goals(teams[h], teams[a], golos[h], golos[a], home=ucl_hfa)))
             else:
                 unrated.update(n for n, t in ((r['home'], h), (r['away'], a)) if not t)
         else:
@@ -102,9 +106,12 @@ def build(rows, fixtures, teams, golos, ratings, golo_ratings, fd_to_elo, weight
             if missing:
                 unrated.update(missing)
             else:
-                home_adv = 0 if any(k in r['competition'] for k in NEUTRAL) else None
-                kw = {} if home_adv is None else {'home': home_adv}
-                model = list(outcome_probs(*expected_goals(ratings[h], ratings[a], golo_ratings[h], golo_ratings[a], **kw)))
+                country = country_of.get(h) or country_of.get(a)
+                home_adv = 0 if any(k in r['competition'] for k in NEUTRAL) else dom_hfa.get(country)
+                if home_adv is None:
+                    print('NO HFA:', r['competition'], country)
+                else:
+                    model = list(outcome_probs(*expected_goals(ratings[h], ratings[a], golo_ratings[h], golo_ratings[a], home=home_adv)))
 
         blended = [weight * x + (1 - weight) * y for x, y in zip(market, model)] if model else None
         if fixture is not None and blended:

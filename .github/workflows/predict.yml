@@ -126,6 +126,11 @@ jobs:
               print("", file=f)
               print("## Detailed predictions", file=f)
               print(f'**Simulations:** {data["simulations"]:,}', file=f)
+              ha = data.get("home_advantage")
+              if ha:
+                  dom = ", ".join(f"{k} {v}" for k, v in sorted(ha["domestic"].items()))
+                  print(f'**Home advantage (ClubElo, Elo points):** Champions League {ha["ucl"]}; domestic: {dom}', file=f)
+                  print("", file=f)
               print(f'**Updated:** {data["updated_at"]}', file=f)
               print("", file=f)
               print("| Rank | Club | Elo | Golo | Top 8 | Playoff | R16 | QF | SF | Final | Winner |", file=f)
