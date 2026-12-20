@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/predict.yml'
       - 'odds.csv'
+      - 'match_odds.csv'
 
 jobs:
   predict:
@@ -140,5 +141,20 @@ jobs:
                   print(f'| {i} | {t["team"]} | {t["elo"]:.0f} | {t["golo"]:.2f} | {probs} |', file=f)
 
               print("", file=f)
+              ms = data.get("matches") or []
+              if ms:
+                  pct = lambda p: " / ".join(f"{x:.0%}" for x in p) if p else "n/a"
+                  print("## Upcoming matches (home / draw / away)", file=f)
+                  print("Blended = 75% Pinnacle + 25% model. ⚽ = Champions League match used in the simulation.", file=f)
+                  print("", file=f)
+                  print("| Date | Competition | Match | **Blended** | Pinnacle | Model |", file=f)
+                  print("|---|---|---|---:|---:|---:|", file=f)
+                  for m in ms:
+                      flag = " ⚽" if m["in_simulation"] else ""
+                      print(f'| {m["start"][:10]} | {m["competition"]}{flag} | {m["home"]} vs {m["away"]} | **{pct(m["blended"])}** | {pct(m["pinnacle"])} | {pct(m["model"])} |', file=f)
+                  if data.get("matches_unrated_clubs"):
+                      print("", file=f)
+                      print("No ClubElo rating found (Pinnacle odds only): " + ", ".join(data["matches_unrated_clubs"]), file=f)
+                  print("", file=f)
               print("*Source: ClubElo + Football-Data.org" + (f" + {blend['source']}" if blend else "") + ". Experimental prediction model. Rounds before Winner are model only.*", file=f)
           PY

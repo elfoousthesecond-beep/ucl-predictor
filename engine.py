@@ -8,6 +8,44 @@ def expected_goals(elo_a, elo_b, golo_a, golo_b, home=HOME_ADVANTAGE, scale=1):
     total = (golo_a+golo_b)*scale
     return total/(1+np.exp(-2*d)), total/(1+np.exp(2*d))
 
+def outcome_probs(lh, la, kmax=20):
+    """Home win / draw / away win probabilities for independent Poisson goals."""
+    k = np.arange(kmax + 1)
+    fact = np.cumprod(np.r_[1, k[1:]]).astype(float)
+    ph = np.exp(-lh) * lh ** k / fact
+    pa = np.exp(-la) * la ** k / fact
+    grid = np.outer(ph, pa)
+    return float(np.tril(grid, -1).sum()), float(np.trace(grid)), float(np.triu(grid, 1).sum())
+
+
+def fit_lambdas(p_home, p_draw, p_away):
+    """Expected goals (home, away) whose Poisson 1X2 probabilities match the target.
+
+    Total goals T and home share s: for fixed T, bisect s to match
+    P(home) - P(away); then bisect T to match P(draw), which falls as T rises.
+    Draw targets outside what a Poisson model can produce are clamped."""
+    total = p_home + p_draw + p_away
+    p_home, p_draw, p_away = p_home / total, p_draw / total, p_away / total
+
+    def share_for(T):
+        lo, hi = 1e-4, 1 - 1e-4
+        for _ in range(60):
+            s = (lo + hi) / 2
+            h, _, a = outcome_probs(T * s, T * (1 - s))
+            lo, hi = (s, hi) if h - a < p_home - p_away else (lo, s)
+        return (lo + hi) / 2
+
+    lo, hi = 0.3, 7.0
+    for _ in range(50):
+        T = (lo + hi) / 2
+        s = share_for(T)
+        d = outcome_probs(T * s, T * (1 - s))[1]
+        lo, hi = (T, hi) if d > p_draw else (lo, T)
+    T = (lo + hi) / 2
+    s = share_for(T)
+    return T * s, T * (1 - s)
+
+
 def simulate(teams, fixtures, n=100000, seed=42, golos=None):
     names = list(teams)
     m = len(names)
@@ -41,7 +79,10 @@ def simulate(teams, fixtures, n=100000, seed=42, golos=None):
         opponents[a,b] += 1
         opponents[b,a] += 1
 
-        if f.get('score') is None:
+        if f.get('score') is None and f.get('xg'):
+            # Expected goals fitted to blended market/model match odds
+            x,y = rng.poisson(f['xg'][0],n),rng.poisson(f['xg'][1],n)
+        elif f.get('score') is None:
             x,y = goals(np.full(n,a),np.full(n,b))
         else:
             x,y = f['score']

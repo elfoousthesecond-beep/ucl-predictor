@@ -6,6 +6,7 @@ from fastapi import FastAPI, HTTPException
 from contextlib import asynccontextmanager
 from engine import simulate
 from odds import fetch_odds, match_teams, devig, blend, MARKET_WEIGHT
+import matches as match_odds
 cache={}; error=None; fingerprint=None
 
 def refresh():
@@ -29,15 +30,16 @@ def refresh():
             a,b=m['homeTeam']['name'],m['awayTeam']['name']; teams[a]=ratings[mapping.get(a,a)]; teams[b]=ratings[mapping.get(b,b)]
             golos[a]=golo_ratings[mapping.get(a,a)]; golos[b]=golo_ratings[mapping.get(b,b)]
             score=m['score']['fullTime']; fixtures.append({'home':a,'away':b,'score':[score['home'],score['away']] if m['status']=='FINISHED' else None})
+        match_rows,unrated=match_odds.build(match_odds.load(),fixtures,teams,golos,ratings,golo_ratings,mapping)
         odds,odds_source=fetch_odds()
         market=devig(match_teams(odds,teams)) if odds else None
-        n=int(os.getenv('SIMULATIONS','100000')); key=hashlib.sha256(json.dumps([teams,golos,fixtures,n,market,MARKET_WEIGHT],sort_keys=True).encode()).hexdigest()
+        n=int(os.getenv('SIMULATIONS','100000')); key=hashlib.sha256(json.dumps([teams,golos,fixtures,n,market,MARKET_WEIGHT,match_rows],sort_keys=True).encode()).hexdigest()
         if key!=fingerprint:
             results=simulate(teams,fixtures,n,golos=golos); blend_info=None
             if market:
                 results=blend(results,market)
                 blend_info={'source':odds_source,'market_weight':MARKET_WEIGHT,'model_weight':1-MARKET_WEIGHT,'applies_to':'champion only','devig':'power','unpriced':sorted(set(teams)-set(market))}
-            cache={'season':'2026/27','simulations':n,'updated_at':datetime.now(timezone.utc).isoformat(),'ratings_source':'authorized CSV feed' if url else 'local CSV','model':'uncalibrated Elo + Golo prototype','market_blend':blend_info,'teams':results}; fingerprint=key
+            cache={'season':'2026/27','simulations':n,'updated_at':datetime.now(timezone.utc).isoformat(),'ratings_source':'authorized CSV feed' if url else 'local CSV','model':'uncalibrated Elo + Golo prototype','market_blend':blend_info,'teams':results,'matches':match_rows,'matches_unrated_clubs':unrated}; fingerprint=key
         error=None
     except Exception as exc: error=type(exc).__name__+': '+str(exc) if isinstance(exc,(ValueError,KeyError,FileNotFoundError)) else type(exc).__name__
 
