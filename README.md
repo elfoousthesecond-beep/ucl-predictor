@@ -27,7 +27,7 @@ The champion probability is blended: `champion = 0.75 × market + 0.25 × model`
 
 Odds sources, in order:
 1. **The Odds API** when `ODDS_API_KEY` is set (GitHub secret `ODDS_API_KEY` in the workflow). Uses `ODDS_BOOKMAKER` (default `pinnacle`); if that book has no winner market it falls back to the median of the other books and says so. The Champions League winner sport key is looked up automatically from the provider's sports list; set `ODDS_SPORT_KEY` to override.
-2. **`odds.csv`** (`Team,Odds` with decimal odds, see `odds.csv.example`) for prices copied by hand, e.g. from Pinnacle directly.
+2. **`odds.csv`** (`Team,Odds`, decimal odds) — Pinnacle UCL 2026/27 Winner prices, updated by hand. The Odds API has no UCL winner market, so this is the source in practice.
 3. Neither: model only.
 
 Odds are de-vigged with the power method. Odds team names are matched to football-data names after normalisation; any that don't match stop the refresh — add them to `odds_aliases.json` (`{"odds name": "football-data name"}`). Teams the market doesn't price get market probability 0 (so 25% of their model value).
