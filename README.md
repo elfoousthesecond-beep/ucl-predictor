@@ -30,6 +30,6 @@ Odds sources, in order:
 2. **`odds.csv`** (`Team,Odds`, decimal odds) — Pinnacle UCL 2026/27 Winner prices, updated by hand. The Odds API has no UCL winner market, so this is the source in practice.
 3. Neither: model only.
 
-Odds are de-vigged with the power method. Odds team names are matched to football-data names after normalisation; any that don't match stop the refresh — add them to `odds_aliases.json` (`{"odds name": "football-data name"}`). Teams the market doesn't price get market probability 0 (so 25% of their model value).
+Odds are de-vigged with the power method. Odds team names are matched to football-data names after normalisation; any that don't match stop the refresh — add them to `odds_aliases.json` (`{"odds name": "football-data name"}`). Teams the market doesn't price are excluded: winner probability 0, `priced: false`, and left out of the dashboard tables. The model's winner probabilities are rescaled over the priced teams so the blend still sums to 100%.
 
 `node update_odds.js` refreshes `odds.csv` from Pinnacle's public Champions League page (unofficial; may break if Pinnacle changes its site). A scheduled Claude task runs it every 2 hours and commits changes to main; a change to `odds.csv` triggers a new prediction run.

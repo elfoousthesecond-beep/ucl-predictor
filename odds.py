@@ -121,11 +121,19 @@ def match_teams(odds, teams, aliases_path='odds_aliases.json'):
 def blend(results, market_probs, weight=MARKET_WEIGHT):
     """champion = weight*market + (1-weight)*model. Other rounds stay model-only.
 
-    Teams the market does not price get market probability 0."""
+    Teams the market does not price are excluded from the winner market:
+    champion = 0 and priced = False. The model's winner probabilities are
+    renormalised over the priced teams so the blended column still sums to 1."""
+    priced_model = sum(r['champion'] for r in results if r['team'] in market_probs)
     for r in results:
         model = r['champion']
-        market = market_probs.get(r['team'], 0.0)
         r['champion_model'] = model
-        r['champion_market'] = market
-        r['champion'] = weight * market + (1 - weight) * model
+        r['priced'] = r['team'] in market_probs
+        if r['priced']:
+            r['champion_market'] = market_probs[r['team']]
+            share = model / priced_model if priced_model > 0 else 0.0
+            r['champion'] = weight * r['champion_market'] + (1 - weight) * share
+        else:
+            r['champion_market'] = None
+            r['champion'] = 0.0
     return sorted(results, key=lambda x: -x['champion'])

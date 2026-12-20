@@ -99,7 +99,7 @@ jobs:
           import json, os
 
           data = json.load(open("predictions.json"))
-          teams = sorted(data["teams"],
+          teams = sorted([t for t in data["teams"] if t.get("priced", True)],
                          key=lambda t: -t["champion"])
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
@@ -109,7 +109,7 @@ jobs:
                   print(f'Win probability = {blend["market_weight"]:.0%} market + {blend["model_weight"]:.0%} model. '
                         f'Odds: {blend["source"]}, {blend["devig"]} de-vig.', file=f)
                   if blend["unpriced"]:
-                      print(f'Not priced by market (model only, x{blend["model_weight"]:.2f}): {", ".join(blend["unpriced"])}', file=f)
+                      print(f'Excluded (not priced by the market): {", ".join(blend["unpriced"])}', file=f)
                   print("", file=f)
                   print("| Rank | Club | Win probability | Market | Model |", file=f)
                   print("|---:|---|---:|---:|---:|", file=f)
