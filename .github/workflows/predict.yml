@@ -7,8 +7,6 @@ on:
   push:
     paths:
       - '.github/workflows/predict.yml'
-      - 'odds.csv'
-      - 'match_odds.csv'
 
 jobs:
   predict:
@@ -51,7 +49,8 @@ jobs:
                   teams.add(m["awayTeam"]["name"])
 
           ratings = {r["Club"] for r in csv.DictReader(open("ratings.csv", encoding="utf-8"))}
-          aliases = json.load(open("aliases.json"))
+          aliases = json.load(open("club_aliases.json", encoding="utf-8"))
+          aliases.update(json.load(open("aliases.json", encoding="utf-8")))
           missing = []
 
           for team in sorted(teams):
@@ -74,9 +73,6 @@ jobs:
       - name: Run 100000 simulations
         env:
           FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
-          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
-          ODDS_BOOKMAKER: pinnacle
-          MARKET_WEIGHT: '0.75'
           SIMULATIONS: '100000'
         run: |
           python - <<'PY'
@@ -100,29 +96,15 @@ jobs:
           import json, os
 
           data = json.load(open("predictions.json"))
-          teams = sorted([t for t in data["teams"] if t.get("priced", True)],
+          teams = sorted(data["teams"],
                          key=lambda t: -t["champion"])
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
-              blend = data.get("market_blend")
               print("# 🏆 UCL Winner Predictions", file=f)
-              if blend:
-                  print(f'Win probability = {blend["market_weight"]:.0%} market + {blend["model_weight"]:.0%} model. '
-                        f'Odds: {blend["source"]}, {blend["devig"]} de-vig.', file=f)
-                  if blend["unpriced"]:
-                      print(f'Excluded (not priced by the market): {", ".join(blend["unpriced"])}', file=f)
-                  print("", file=f)
-                  print("| Rank | Club | Win probability | Market | Model |", file=f)
-                  print("|---:|---|---:|---:|---:|", file=f)
-                  for i, t in enumerate(teams, 1):
-                      print(f'| {i} | {t["team"]} | **{t["champion"]:.1%}** | {t["champion_market"]:.1%} | {t["champion_model"]:.1%} |', file=f)
-              else:
-                  print("No market odds configured: model only.", file=f)
-                  print("", file=f)
-                  print("| Rank | Club | Win probability |", file=f)
-                  print("|---:|---|---:|", file=f)
-                  for i, t in enumerate(teams, 1):
-                      print(f'| {i} | {t["team"]} | **{t["champion"]:.1%}** |', file=f)
+              print("| Rank | Club | Win probability |", file=f)
+              print("|---:|---|---:|", file=f)
+              for i, t in enumerate(teams, 1):
+                  print(f'| {i} | {t["team"]} | **{t["champion"]:.1%}** |', file=f)
               print("", file=f)
               print("## Detailed predictions", file=f)
               print(f'**Simulations:** {data["simulations"]:,}', file=f)
@@ -146,20 +128,5 @@ jobs:
                   print(f'| {i} | {t["team"]} | {t["elo"]:.0f} | {t["golo"]:.2f} | {probs} |', file=f)
 
               print("", file=f)
-              ms = data.get("matches") or []
-              if ms:
-                  pct = lambda p: " / ".join(f"{x:.0%}" for x in p) if p else "n/a"
-                  print("## Upcoming matches (home / draw / away)", file=f)
-                  print("Blended = 75% Pinnacle + 25% model. ⚽ = Champions League match used in the simulation.", file=f)
-                  print("", file=f)
-                  print("| Date | Competition | Match | **Blended** | Pinnacle | Model |", file=f)
-                  print("|---|---|---|---:|---:|---:|", file=f)
-                  for m in ms:
-                      flag = " ⚽" if m["in_simulation"] else ""
-                      print(f'| {m["start"][:10]} | {m["competition"]}{flag} | {m["home"]} vs {m["away"]} | **{pct(m["blended"])}** | {pct(m["pinnacle"])} | {pct(m["model"])} |', file=f)
-                  if data.get("matches_unrated_clubs"):
-                      print("", file=f)
-                      print("No ClubElo rating found (Pinnacle odds only): " + ", ".join(data["matches_unrated_clubs"]), file=f)
-                  print("", file=f)
-              print("*Source: ClubElo + Football-Data.org" + (f" + {blend['source']}" if blend else "") + ". Experimental prediction model. Rounds before Winner are model only.*", file=f)
+              print("*Source: ClubElo + Football-Data.org. Experimental prediction model.*", file=f)
           PY
